@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><title>時計くん2 - kubearma</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Yu Gothic",sans-serif}*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#101827;color:#f7f9ff}
+body{min-height:100svh;overflow-x:hidden}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+body:after{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 5%,rgba(5,10,22,.28) 100%)}
+main{position:relative;z-index:1;min-height:100svh;display:flex;flex-direction:column;align-items:center;padding:24px 18px max(28px,env(safe-area-inset-bottom));}
+header{width:min(900px,100%);display:flex;align-items:center;justify-content:space-between}
+.brand{color:#fff;text-decoration:none;font-size:14px;letter-spacing:.06em;opacity:.9}
+.header-right{font-size:11px;letter-spacing:.18em;color:#c7d5ed99}
+.stage{width:min(680px,100%);margin:auto;display:grid;gap:22px;padding:42px 0}
+h1{text-align:center;font-size:13px;letter-spacing:.28em;font-weight:500;color:#dbe9ffb0;margin:0}
+.glass{position:relative;overflow:hidden;border-radius:34px;border:1px solid rgba(255,255,255,.3);background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,.055) 42%,rgba(150,190,255,.09));box-shadow:inset 0 1px 1px rgba(255,255,255,.38),inset 0 -1px 1px rgba(255,255,255,.12),0 24px 80px rgba(0,0,0,.24);backdrop-filter:blur(24px) saturate(1.55);-webkit-backdrop-filter:blur(24px) saturate(1.55)}
+.glass:before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(125deg,rgba(255,255,255,.22),transparent 24%,transparent 70%,rgba(178,217,255,.13));opacity:.8}
+.clock-card{padding:clamp(28px,7vw,58px) 18px;text-align:center}
+.date{font-size:clamp(12px,2vw,15px);letter-spacing:.18em;color:#e0eaffbd;margin-bottom:18px}
+.time{font-variant-numeric:tabular-nums;font-size:clamp(54px,13vw,108px);font-weight:300;letter-spacing:-.065em;line-height:1.12;text-shadow:0 3px 24px #a9d9ff40;white-space:nowrap}
+.seconds{font-size:.42em;letter-spacing:-.02em;color:#d5e8ffb8;margin-left:5px}
+.zone{font-size:11px;letter-spacing:.24em;color:#dce9ff88;margin-top:20px}
+.tabs{display:flex;gap:7px;padding:6px;border-radius:20px;width:max-content;max-width:100%;margin:0 auto}
+.tab{border:0;border-radius:14px;padding:11px 20px;background:transparent;color:#e7efff9c;font:inherit;font-size:13px;cursor:pointer;transition:.25s}
+.tab[aria-selected=true]{background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.1));color:white;box-shadow:inset 0 1px rgba(255,255,255,.35),0 3px 12px #0002}
+.panel{padding:26px;display:grid;gap:18px}
+.panel[hidden]{display:none}
+.panel-time{text-align:center;font-size:clamp(34px,9vw,58px);font-variant-numeric:tabular-nums;font-weight:300;letter-spacing:-.04em;padding:10px 0}
+.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+button.action{min-width:112px;padding:12px 20px;border-radius:999px;border:1px solid #ffffff55;background:linear-gradient(135deg,#ffffff32,#ffffff0c);color:#fff;font:inherit;font-size:13px;cursor:pointer;box-shadow:inset 0 1px #ffffff35;backdrop-filter:blur(10px)}
+button.action.primary{background:linear-gradient(135deg,#d8edff55,#8bbaff26);border-color:#d7eaff88}
+button:focus-visible{outline:2px solid #c4e2ff;outline-offset:3px}
+input{width:100%;padding:13px 15px;border-radius:14px;border:1px solid #ffffff45;background:#ffffff12;color:#fff;font:inherit;color-scheme:dark}
+input::-webkit-calendar-picker-indicator{filter:invert(1)}
+.hint{text-align:center;color:#dce8ff80;font-size:11px;line-height:1.7}
+footer{font-size:10px;color:#dce8ff70;letter-spacing:.12em}
+@media(max-width:520px){main{padding-top:18px}.stage{gap:16px}.glass{border-radius:26px}.panel{padding:20px}.tab{padding:10px 14px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<main>
+<header><a class="brand" href="/">✦ kubearma</a><span class="header-right">LIQUID TIME / 02</span></header>
+<section class="stage" aria-label="時計くん2">
+<h1>TIME, FLOWING LIKE LIQUID</h1>
+<div class="glass clock-card">
+<div class="date" id="date">----</div>
+<div class="time"><span id="hours">00</span><span>:</span><span id="minutes">00</span><span class="seconds">:<span id="seconds">00</span></span></div>
+<div class="zone">JAPAN STANDARD TIME · UTC+09</div>
+</div>
+<div class="glass tabs" role="tablist" aria-label="時計機能">
+<button class="tab" role="tab" aria-selected="true" aria-controls="stopwatchPanel" id="stopwatchTab">ストップウォッチ</button>
+<button class="tab" role="tab" aria-selected="false" aria-controls="timerPanel" id="timerTab">カウントダウン</button>
+</div>
+<section class="glass panel" id="stopwatchPanel" role="tabpanel" aria-labelledby="stopwatchTab">
+<div class="panel-time" id="swDisplay">00:00.00</div>
+<div class="controls"><button class="action primary" id="swStart">スタート</button><button class="action" id="swLap">ラップ</button><button class="action" id="swReset">リセット</button></div>
+<div id="laps" class="hint">ラップはまだありません</div>
+</section>
+<section class="glass panel" id="timerPanel" role="tabpanel" aria-labelledby="timerTab" hidden>
+<label class="hint" for="timerMinutes">カウントダウン時間（分）</label>
+<input id="timerMinutes" type="number" min="1" max="5999" value="5" inputmode="numeric">
+<div class="panel-time" id="timerDisplay">05:00</div>
+<div class="controls"><button class="action primary" id="timerStart">スタート</button><button class="action" id="timerReset">リセット</button></div>
+<div class="hint" id="timerHint">時間を設定してスタート</div>
+</section>
+</section>
+<footer>WEBGL2 · LIQUID GLASS EXPERIMENT</footer>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+const dateFmt=new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'long',timeZone:'Asia/Tokyo'});
+function clock(){const d=new Date(),p=n=>String(n).padStart(2,'0');$('date').textContent=dateFmt.format(d);$('hours').textContent=p(d.getHours());$('minutes').textContent=p(d.getMinutes());$('seconds').textContent=p(d.getSeconds())}
+clock();setInterval(clock,250);
+const tabs=[['stopwatchTab','stopwatchPanel'],['timerTab','timerPanel']];
+tabs.forEach(([tid,pid])=>$(tid).addEventListener('click',()=>tabs.forEach(([t,p])=>{const active=t===tid;$(t).setAttribute('aria-selected',String(active));$(p).hidden=!active})));
+let swRunning=false,swStart=0,swElapsed=0,swFrame=0,laps=[];
+function swValue(){return swElapsed+(swRunning?performance.now()-swStart:0)}
+function fmtSw(ms){let c=Math.floor(ms/10),cs=c%100,s=Math.floor(c/100)%60,m=Math.floor(c/6000);return String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')+'.'+String(cs).padStart(2,'0')}
+function drawSw(){ $('swDisplay').textContent=fmtSw(swValue());if(swRunning)swFrame=requestAnimationFrame(drawSw)}
+$('swStart').onclick=()=>{if(swRunning){swElapsed=swValue();swRunning=false;cancelAnimationFrame(swFrame);$('swStart').textContent='再開'}else{swStart=performance.now();swRunning=true;$('swStart').textContent='ストップ';drawSw()}};
+$('swLap').onclick=()=>{if(!swRunning)return;laps.unshift(fmtSw(swValue()));$('laps').innerHTML=laps.slice(0,8).map((v,i)=>(i+1)+'　'+v).join('<br>')};
+$('swReset').onclick=()=>{swRunning=false;cancelAnimationFrame(swFrame);swElapsed=0;laps=[];$('swDisplay').textContent='00:00.00';$('swStart').textContent='スタート';$('laps').textContent='ラップはまだありません'};
+let timerEnd=0,timerRemain=300000,timerRunning=false,timerId=0;
+function drawTimer(){const ms=Math.max(0,timerRunning?timerEnd-Date.now():timerRemain),s=Math.ceil(ms/1000);$('timerDisplay').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');if(timerRunning&&ms<=0){timerRunning=false;clearInterval(timerId);$('timerStart').textContent='スタート';$('timerHint').textContent='時間になりました';try{navigator.vibrate?.([180,100,180])}catch(e){};return}if(timerRunning)timerId=setTimeout(drawTimer,100)}
+$('timerStart').onclick=()=>{if(timerRunning){timerRemain=Math.max(0,timerEnd-Date.now());timerRunning=false;clearTimeout(timerId);$('timerStart').textContent='再開';drawTimer();return}if(timerRemain<=0)timerRemain=Math.max(1,Number($('timerMinutes').value)||5)*60000;timerEnd=Date.now()+timerRemain;timerRunning=true;$('timerStart').textContent='一時停止';$('timerHint').textContent='カウントダウン中';drawTimer()};
+$('timerMinutes').onchange=()=>{if(timerRunning)return;timerRemain=Math.max(1,Math.min(5999,Number($('timerMinutes').value)||5))*60000;drawTimer()};
+$('timerReset').onclick=()=>{timerRunning=false;clearTimeout(timerId);timerRemain=Math.max(1,Math.min(5999,Number($('timerMinutes').value)||5))*60000;$('timerStart').textContent='スタート';$('timerHint').textContent='時間を設定してスタート';drawTimer()};drawTimer();
+// WebGL2 animated caustic field. A graceful CSS fallback remains if WebGL2 is unavailable.
+const canvas=$('scene'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'low-power'});
+if(gl){
+const vs=`#version 300 es
+in vec2 p;out vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
+const fs=`#version 300 es
+precision highp float;in vec2 uv;out vec4 outColor;uniform float t;uniform vec2 res;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+void main(){vec2 q=(uv-.5)*vec2(res.x/res.y,1.);float n=noise(q*2.4+vec2(t*.055,-t*.035));float a=sin(q.x*2.8+sin(q.y*3.2+t*.22)*1.4+t*.18);float b=cos(q.y*3.4+sin(q.x*2.1-t*.16)*1.2);float ca=pow(max(0.,.5+.5*sin(a+b+n*2.4+t*.12)),5.);vec3 c=mix(vec3(.025,.07,.15),vec3(.08,.22,.36),smoothstep(-.7,.9,a*.45+b*.4+n*.7));c+=vec3(.08,.32,.48)*ca*.42;c+=vec3(.16,.22,.42)*pow(max(0.,noise(q*5.-t*.08)-.52),3.)*.6;float vign=1.-smoothstep(.35,1.1,length(q));outColor=vec4(c*(.55+.45*vign),1.);}`;
+function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+try{const pr=gl.createProgram();gl.attachShader(pr,shader(gl.VERTEX_SHADER,vs));gl.attachShader(pr,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));gl.useProgram(pr);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);const timeLoc=gl.getUniformLocation(pr,'t'),resLoc=gl.getUniformLocation(pr,'res');let start=performance.now(),raf=0;function resize(){const d=Math.min(devicePixelRatio||1,1.5),w=Math.max(1,Math.floor(innerWidth*d)),h=Math.max(1,Math.floor(innerHeight*d));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}}function render(now){resize();gl.uniform1f(timeLoc,(now-start)/1000);gl.uniform2f(resLoc,canvas.width,canvas.height);gl.drawArrays(gl.TRIANGLES,0,6);raf=requestAnimationFrame(render)}document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else{start=performance.now();raf=requestAnimationFrame(render)}});raf=requestAnimationFrame(render);addEventListener('resize',resize)}catch(e){console.warn('WebGL initialization failed; CSS background fallback active.',e);gl.getExtension('WEBGL_lose_context')?.loseContext()}
+}else{console.info('WebGL2 unavailable; CSS glass UI remains available.')}
+})();
+</script>
+</body></html>
