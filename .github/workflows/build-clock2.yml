@@ -1,0 +1,36 @@
+name: Build 時計くん2
+on:
+  push:
+    branches: [main]
+    paths: ['clock2-src/**', '.github/workflows/build-clock2.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: clock2-pages-build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        working-directory: clock2-src
+        run: npm install
+      - name: Build
+        working-directory: clock2-src
+        run: npm run build
+      - name: Publish generated static files
+        run: |
+          if [ -z "$(git status --porcelain clock2)" ]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add clock2
+          git commit -m "Build 時計くん2 static site"
+          git push origin main
