@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: yt-dlp-kun-api
+    runtime: docker
+    plan: free
+    rootDir: yt-dlp-api
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: FRONTEND_ORIGIN
+        value: https://niyaaari.github.io
